@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Integrated stage-3 final delivery: Chinese + English TF-IDF logistic regression.
+
+Both final models and their frozen threshold/review-band policies are bundled
+next to this file.  Only the Python standard library and the bundled
+``runtime/`` modules are used.  ``--lang auto`` uses the same Han-character
+heuristic as the project: any Han character selects the Chinese model,
+otherwise the English model.  Use ``--lang zh`` / ``--lang en`` to be explicit.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+_MODELING_DIR = ROOT / "runtime" / "modeling"
+if str(_MODELING_DIR) not in sys.path:
+    sys.path.insert(0, str(_MODELING_DIR))
+
+from tfidf_logistic import load_logistic_model  # noqa: E402
+from tokenizer import detect_language  # noqa: E402
+from validation import load_decision_policy  # noqa: E402
+
+DEFAULT_POLICY = ROOT / "decision_policy.json"
+MODEL_FILES = {"zh": "models/lr_zh.json", "en": "models/lr_en.json"}
+LANGUAGE_NAMES = {"zh": "中文", "en": "英文"}
+_RAW_LABEL_TEXT = {
+    "normal": "normal（默认阈值 0.5 下的正常类）",
+    "spam": "spam（默认阈值 0.5 下的垃圾类）",
+}
+_DECISION_TEXT = {
+    "normal": "normal（自动判为正常）",
+    "spam": "spam（自动判为垃圾）",
+    "uncertain": "uncertain（不确定，转人工复核）",
+}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Classify one Chinese or English message with the bundled final stage-3 "
+            "TF-IDF + logistic regression models and frozen threshold/review policies."
+        )
+    )
+    parser.add_argument(
+        "--text",
+        default=None,
+        help="message to classify; if omitted, read the entire stdin as UTF-8 text",
+    )
+    parser.add_argument(
+        "--lang",
+        choices=("auto", "zh", "en"),
+        default="auto",
+        help="model language (default: auto: any Han character -> zh, otherwise en)",
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="print the complete machine-readable result"
+    )
+    parser.add_argument(
+        "--policy", type=Path, default=None, help="override the bundled bilingual policy JSON"
+    )
+    return parser
+
+
+def _display(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
+
+    if args.text is not None:
+        text = args.text
+    else:
+        if sys.stdin.isatty():
+            parser.error("provide --text TEXT or pipe a message through stdin")
+        try:
+            text = sys.stdin.read()
+        except (OSError, UnicodeError) as exc:
+            print(f"预测失败：无法读取 stdin：{exc}", file=sys.stderr)
+            return 2
+
+    language = detect_language(text) if args.lang == "auto" else args.lang
+    model_path = ROOT / MODEL_FILES[language]
+    policy_path = args.policy if args.policy is not None else DEFAULT_POLICY
+    try:
+        model = load_logistic_model(model_path)
+        if model.language != language:
+            raise ValueError(f"{model_path}: expected language {language!r}, got {model.language!r}")
+        policy = load_decision_policy(policy_path, classifier="lr", language=language)
+    except (OSError, ValueError) as exc:
+        print(f"预测失败：{exc}", file=sys.stderr)
+        return 2
+
+    prediction = model.predict(text)
+    decision = policy.decide_score(prediction.score)
+    payload = {
+        "language": language,
+        "label": prediction.label,
+        "decision": decision,
+        "score": prediction.score,
+        "probabilities": {
+            "normal": prediction.probabilities["normal"],
+            "spam": prediction.probabilities["spam"],
+        },
+        "log_odds_spam": prediction.log_odds_spam,
+        "classifier": "lr",
+        "model": _display(model_path),
+        "policy": {
+            "decision": decision,
+            "binary_label": policy.binary_label(prediction.score),
+            "threshold": policy.threshold,
+            "band_half_width": policy.band_half_width,
+            "uncertain_interval": [policy.lower, policy.upper],
+            "review_budget": policy.review_budget,
+        },
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        lines = [
+            f"最终模型：{LANGUAGE_NAMES[language]} TF-IDF + 逻辑回归（LR）",
+            f"模型文件：{_display(model_path)}",
+            f"原始标签（默认阈值 0.5）：{_RAW_LABEL_TEXT[prediction.label]}",
+            f"分数 P(spam | text)：{prediction.score:.6f}",
+            f"概率：normal {prediction.probabilities['normal']:.6f} / spam {prediction.probabilities['spam']:.6f}",
+            f"对数几率（spam/normal）：{prediction.log_odds_spam:+.6f}",
+            f"最终三路决策：{_DECISION_TEXT[decision]}",
+            f"决策阈值 τ：{policy.threshold:.4f}（关闭复核带时 score > τ 自动判 spam）",
+            f"不确定区间：[{policy.lower:.4f}, {policy.upper:.4f}]（区间内 uncertain，转人工复核）",
+            "说明：最终动作看“最终三路决策”；原始 label 只是默认 0.5 阈值下的类别。"
+            "uncertain 不应自动当作 spam 或 normal；score 是模型内后验，不是现实校准置信度。",
+        ]
+        print("\n".join(lines))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

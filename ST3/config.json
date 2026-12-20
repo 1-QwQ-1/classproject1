@@ -1,0 +1,668 @@
+{
+  "format_version": 1,
+  "kind": "stage3_final_integrated_bilingual_bundle_config",
+  "bundle": "stage3_final",
+  "languages": [
+    "zh",
+    "en"
+  ],
+  "recommended_classifier": {
+    "zh": "lr",
+    "en": "lr"
+  },
+  "policy_file": "decision_policy.json",
+  "artifacts": {
+    "models": {
+      "zh": "models/lr_zh.json",
+      "en": "models/lr_en.json"
+    },
+    "decision_policy": "decision_policy.json",
+    "reports": {
+      "full_report": "reports/stage3_report.md",
+      "full_results": "reports/stage3_results.json",
+      "zh_report": "reports/stage3_report_zh.md",
+      "zh_results": "reports/stage3_results_zh.json",
+      "en_report": "reports/stage3_report_en.md",
+      "en_results": "reports/stage3_results_en.json"
+    },
+    "validation": {
+      "zh": "validation/chinese.csv",
+      "en": "validation/english.csv",
+      "manifest": "validation/manifest.json"
+    },
+    "test_predictions": {
+      "zh": "predictions/test_predictions_zh.csv",
+      "en": "predictions/test_predictions_en.csv"
+    },
+    "predictor": "predict.py",
+    "runtime_directory": "runtime",
+    "manifest": "manifest.json",
+    "readme": "README.md"
+  },
+  "language_configs": {
+    "zh": {
+      "language": "zh",
+      "final_model": {
+        "classifier": "tfidf_logistic_regression",
+        "classifier_short": "lr",
+        "language": "zh",
+        "model_format_version": 1,
+        "file": "models/lr_zh.json",
+        "sha256": "1617090559dbcf2747466939a7b76cc69ba91a80cbbcb4bebdb5e1e25f922959",
+        "bytes": 3566575,
+        "C": 128.0,
+        "regularization": {
+          "penalty": "l2",
+          "C": 128.0,
+          "penalize_intercept": false
+        },
+        "tokenizer": {
+          "name": "zh_han_char12_alnum",
+          "version": 1
+        },
+        "tfidf": {
+          "smooth_idf": true,
+          "sublinear_tf": false,
+          "norm": "l2",
+          "min_df": 1,
+          "document_count": 9876,
+          "vocabulary_size": 75990
+        },
+        "trained_on": {
+          "description": "full original output/train, refit after validation-only model selection",
+          "path": "output/train/chinese.csv",
+          "rows": 9876,
+          "normal_documents": 3567,
+          "spam_documents": 6309,
+          "sha256": "d8d4856a9cdc94cf2df5cf5689d620f86331d61c7e6ad7a4e7aec506c13339b0"
+        },
+        "optimizer": {
+          "iterations": 70,
+          "function_evaluations": 82,
+          "converged": true,
+          "stop_reason": "gradient_tolerance",
+          "gradient_max": 3.6224984905011503e-06,
+          "final_loss": 0.02124821804716822,
+          "max_iter": 500,
+          "tolerance": 1e-05
+        }
+      },
+      "model_selection": {
+        "selected_C": 128.0,
+        "c_grid": [
+          0.1,
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0,
+          8.0,
+          16.0,
+          32.0,
+          64.0,
+          128.0
+        ],
+        "selection_rule": "among the fixed C grid choose highest validation Macro-F1 at the default 0.5 threshold; ties prefer lower validation log loss, then smaller C",
+        "validation_candidate_documents": 8395,
+        "validation_candidate_vocabulary_size": 67788,
+        "final_refit": "after validation-only selection, refit on the full original training CSV"
+      },
+      "decision_policy": {
+        "policy_file": "decision_policy.json",
+        "policy_key": "lr:zh",
+        "policy_type": "two_sided_review_band",
+        "threshold": 0.57,
+        "band_half_width": 0.32,
+        "lower": 0.25,
+        "upper": 0.89,
+        "uncertainty_interval": {
+          "lower": 0.25,
+          "upper": 0.89,
+          "closed": true
+        },
+        "review_budget": 0.1,
+        "binary_rule": "spam iff score > threshold; otherwise normal",
+        "three_way_rule": "normal if score < lower; uncertain if lower <= score <= upper; spam if score > upper",
+        "selected_on": "group-disjoint validation carved from output/train only; test never used",
+        "validation_diagnostics": {
+          "uncertain_rate": 0.07562457798784605,
+          "coverage": 0.924375422012154,
+          "auto_accuracy": 0.9773557341124909,
+          "auto_errors": 31,
+          "captured_errors": 31,
+          "binary_errors": 62
+        },
+        "test_diagnostics": {
+          "uncertain_rate": 0.044667274384685506,
+          "coverage": 0.9553327256153145,
+          "auto_accuracy": 0.9837786259541985,
+          "auto_errors": 17,
+          "captured_errors": 17,
+          "binary_errors": 34
+        }
+      },
+      "validation_protocol": {
+        "method": "stratified group holdout by exact normalized text, from output/train only",
+        "validation_fraction": 0.15,
+        "seed": 42,
+        "threshold_step": 0.01,
+        "band_step": 0.0025,
+        "review_budget": 0.1,
+        "c_grid": [
+          0.1,
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0,
+          8.0,
+          16.0,
+          32.0,
+          64.0,
+          128.0
+        ],
+        "max_iter": 500,
+        "tolerance": 1e-05,
+        "test_used_for_tuning": false,
+        "validation_candidates_trained_on": "fit subset = original train rows minus whole validation text groups",
+        "final_models_trained_on": "full original output/train",
+        "recommendation_rule": "prefer logistic regression iff tuned validation Macro-F1 is higher AND validation log loss is lower than naive Bayes; otherwise keep naive Bayes",
+        "validation_split": {
+          "method": "stratified_group_holdout_by_exact_text",
+          "seed": 42,
+          "requested_fraction": 0.15,
+          "parent_rows": 9876,
+          "parent_unique_texts": 7071,
+          "fit_rows": 8395,
+          "fit_unique_texts": 5958,
+          "fit_label_counts": {
+            "normal": 3032,
+            "spam": 5363
+          },
+          "validation_rows": 1481,
+          "actual_fraction": 0.1499594977723775,
+          "validation_unique_texts": 1113,
+          "validation_label_counts": {
+            "normal": 535,
+            "spam": 946
+          },
+          "fit_validation_text_overlap": 0,
+          "conflicting_text_groups": 1,
+          "conflict_policy": "whole group kept on one side; majority label decides stratum, tie -> normal",
+          "strata": {
+            "normal": {
+              "total_rows": 3568,
+              "total_groups": 2907,
+              "target_rows": 535,
+              "validation_rows": 535,
+              "validation_groups": 415
+            },
+            "spam": {
+              "total_rows": 6308,
+              "total_groups": 4164,
+              "target_rows": 946,
+              "validation_rows": 946,
+              "validation_groups": 698
+            }
+          },
+          "language": "zh",
+          "parent_train": {
+            "path": "output/train/chinese.csv",
+            "sha256": "d8d4856a9cdc94cf2df5cf5689d620f86331d61c7e6ad7a4e7aec506c13339b0",
+            "rows": 9876
+          },
+          "validation_csv": {
+            "path": "output/validation/chinese.csv",
+            "sha256": "15b93cfcb76a9d70e245c2568ea668bb76b78abbbf25f7dde1d7df3a8078d3c0",
+            "rows": 1481
+          }
+        }
+      },
+      "headline_metrics": {
+        "validation_lr_default_0_5": {
+          "samples": 1481,
+          "accuracy": 0.9547602970965564,
+          "macro_f1": 0.9506795865568858,
+          "spam_precision": 0.9573361082206036,
+          "spam_recall": 0.9725158562367865,
+          "spam_f1": 0.9648662821185108,
+          "log_loss": 0.13910333397857821,
+          "brier": 0.03819666996171099
+        },
+        "validation_lr_tuned_binary": {
+          "threshold": 0.57,
+          "samples": 1481,
+          "accuracy": 0.9581363943281567,
+          "macro_f1": 0.9545316795677286,
+          "spam_precision": 0.9642857142857143,
+          "spam_recall": 0.9704016913319239,
+          "spam_f1": 0.9673340358271865
+        },
+        "validation_lr_policy": {
+          "samples": 1481,
+          "uncertain": 112,
+          "uncertain_rate": 0.07562457798784605,
+          "coverage": 0.924375422012154,
+          "auto_decided": 1369,
+          "auto_errors": 31,
+          "auto_accuracy": 0.9773557341124909,
+          "auto_macro_f1": 0.9751484016192569,
+          "auto_confusion": {
+            "tn": 465,
+            "fp": 10,
+            "fn": 21,
+            "tp": 873
+          },
+          "binary_errors": 62,
+          "captured_errors": 31,
+          "error_capture_rate": 0.5
+        },
+        "test_lr_default_0_5": {
+          "samples": 1097,
+          "accuracy": 0.9690063810391978,
+          "macro_f1": 0.9669601729147475,
+          "spam_precision": 0.969521044992743,
+          "spam_recall": 0.9809104258443465,
+          "spam_f1": 0.9751824817518249,
+          "normal_precision": 0.9681372549019608,
+          "normal_recall": 0.9495192307692307,
+          "normal_f1": 0.9587378640776699,
+          "log_loss": 0.09505754996147876,
+          "brier": 0.025035841803127058,
+          "confusion": {
+            "tn": 395,
+            "fp": 21,
+            "fn": 13,
+            "tp": 668
+          }
+        },
+        "test_lr_tuned_binary": {
+          "threshold": 0.57,
+          "samples": 1097,
+          "accuracy": 0.9690063810391978,
+          "macro_f1": 0.9669919856137519,
+          "spam_precision": 0.9708879184861717,
+          "spam_recall": 0.9794419970631424,
+          "spam_f1": 0.9751461988304093
+        },
+        "test_lr_policy": {
+          "samples": 1097,
+          "uncertain": 49,
+          "uncertain_rate": 0.044667274384685506,
+          "coverage": 0.9553327256153145,
+          "auto_decided": 1048,
+          "auto_errors": 17,
+          "auto_accuracy": 0.9837786259541985,
+          "auto_macro_f1": 0.9826883742171824,
+          "auto_confusion": {
+            "tn": 384,
+            "fp": 10,
+            "fn": 7,
+            "tp": 647
+          },
+          "binary_errors": 34,
+          "captured_errors": 17,
+          "error_capture_rate": 0.5
+        }
+      },
+      "canonical_sources": {
+        "model": {
+          "path": "models/lr_zh.json",
+          "sha256": "1617090559dbcf2747466939a7b76cc69ba91a80cbbcb4bebdb5e1e25f922959",
+          "bytes": 3566575
+        },
+        "results": {
+          "path": "output/evaluation/stage3_results.json",
+          "sha256": "507e7217f39b7439f64c578d34e7630c719b027ab2fd500bbbd7f8c3fab6f1aa"
+        },
+        "policy": {
+          "path": "models/decision_policy.json",
+          "sha256": "29e7845555179b454674bf2b137cee3610499ea69e04be61e054d9bd3c209422"
+        },
+        "report": {
+          "path": "output/evaluation/stage3_report.md",
+          "sha256": "002f9e9f9ddb427a97154158fab16990910f69ef5693f600783d91de899860a6"
+        },
+        "validation_csv": {
+          "path": "output/validation/chinese.csv",
+          "sha256": "15b93cfcb76a9d70e245c2568ea668bb76b78abbbf25f7dde1d7df3a8078d3c0"
+        },
+        "validation_manifest": {
+          "path": "output/validation/manifest.json",
+          "sha256": "543fc510100ff8c2b893e4042c5fc0b9b5a2b4670503f455dcfe31ff9f4dde35"
+        },
+        "test_csv": {
+          "path": "output/test/chinese.csv",
+          "sha256": "9fa9d2d6393ef04c5e73cf38d93f38f7c9b70a96e0f95c7b8ca61c8a7d743fe6"
+        }
+      }
+    },
+    "en": {
+      "language": "en",
+      "final_model": {
+        "classifier": "tfidf_logistic_regression",
+        "classifier_short": "lr",
+        "language": "en",
+        "model_format_version": 1,
+        "file": "models/lr_en.json",
+        "sha256": "66b9b8f5851f8a6b24550ef97731d6bf218e4c107f1151c7bb13cbec300feda5",
+        "bytes": 393454,
+        "C": 128.0,
+        "regularization": {
+          "penalty": "l2",
+          "C": 128.0,
+          "penalize_intercept": false
+        },
+        "tokenizer": {
+          "name": "en_unicode_words",
+          "version": 1
+        },
+        "tfidf": {
+          "smooth_idf": true,
+          "sublinear_tf": false,
+          "norm": "l2",
+          "min_df": 1,
+          "document_count": 5017,
+          "vocabulary_size": 8269
+        },
+        "trained_on": {
+          "description": "full original output/train, refit after validation-only model selection",
+          "path": "output/train/english.csv",
+          "rows": 5017,
+          "normal_documents": 4344,
+          "spam_documents": 673,
+          "sha256": "86be4784d5ba5313aada5d50b968ecc4a4db05511ad316881bc845a9d6eb086e"
+        },
+        "optimizer": {
+          "iterations": 25,
+          "function_evaluations": 38,
+          "converged": true,
+          "stop_reason": "gradient_tolerance",
+          "gradient_max": 6.403081159107469e-06,
+          "final_loss": 0.011308948030736458,
+          "max_iter": 500,
+          "tolerance": 1e-05
+        }
+      },
+      "model_selection": {
+        "selected_C": 128.0,
+        "c_grid": [
+          0.1,
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0,
+          8.0,
+          16.0,
+          32.0,
+          64.0,
+          128.0
+        ],
+        "selection_rule": "among the fixed C grid choose highest validation Macro-F1 at the default 0.5 threshold; ties prefer lower validation log loss, then smaller C",
+        "validation_candidate_documents": 4263,
+        "validation_candidate_vocabulary_size": 7528,
+        "final_refit": "after validation-only selection, refit on the full original training CSV"
+      },
+      "decision_policy": {
+        "policy_file": "decision_policy.json",
+        "policy_key": "lr:en",
+        "policy_type": "two_sided_review_band",
+        "threshold": 0.24,
+        "band_half_width": 0.215,
+        "lower": 0.025,
+        "upper": 0.455,
+        "uncertainty_interval": {
+          "lower": 0.025,
+          "upper": 0.455,
+          "closed": true
+        },
+        "review_budget": 0.1,
+        "binary_rule": "spam iff score > threshold; otherwise normal",
+        "three_way_rule": "normal if score < lower; uncertain if lower <= score <= upper; spam if score > upper",
+        "selected_on": "group-disjoint validation carved from output/train only; test never used",
+        "validation_diagnostics": {
+          "uncertain_rate": 0.05305039787798409,
+          "coverage": 0.946949602122016,
+          "auto_accuracy": 0.9971988795518207,
+          "auto_errors": 2,
+          "captured_errors": 5,
+          "binary_errors": 7
+        },
+        "test_diagnostics": {
+          "uncertain_rate": 0.04308797127468582,
+          "coverage": 0.9569120287253142,
+          "auto_accuracy": 0.9887429643527205,
+          "auto_errors": 6,
+          "captured_errors": 2,
+          "binary_errors": 8
+        }
+      },
+      "validation_protocol": {
+        "method": "stratified group holdout by exact normalized text, from output/train only",
+        "validation_fraction": 0.15,
+        "seed": 42,
+        "threshold_step": 0.01,
+        "band_step": 0.0025,
+        "review_budget": 0.1,
+        "c_grid": [
+          0.1,
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0,
+          8.0,
+          16.0,
+          32.0,
+          64.0,
+          128.0
+        ],
+        "max_iter": 500,
+        "tolerance": 1e-05,
+        "test_used_for_tuning": false,
+        "validation_candidates_trained_on": "fit subset = original train rows minus whole validation text groups",
+        "final_models_trained_on": "full original output/train",
+        "recommendation_rule": "prefer logistic regression iff tuned validation Macro-F1 is higher AND validation log loss is lower than naive Bayes; otherwise keep naive Bayes",
+        "validation_split": {
+          "method": "stratified_group_holdout_by_exact_text",
+          "seed": 42,
+          "requested_fraction": 0.15,
+          "parent_rows": 5017,
+          "parent_unique_texts": 4671,
+          "fit_rows": 4263,
+          "fit_unique_texts": 3965,
+          "fit_label_counts": {
+            "normal": 3692,
+            "spam": 571
+          },
+          "validation_rows": 754,
+          "actual_fraction": 0.15028901734104047,
+          "validation_unique_texts": 706,
+          "validation_label_counts": {
+            "normal": 652,
+            "spam": 102
+          },
+          "fit_validation_text_overlap": 0,
+          "conflicting_text_groups": 0,
+          "conflict_policy": "whole group kept on one side; majority label decides stratum, tie -> normal",
+          "strata": {
+            "normal": {
+              "total_rows": 4344,
+              "total_groups": 4083,
+              "target_rows": 652,
+              "validation_rows": 652,
+              "validation_groups": 619
+            },
+            "spam": {
+              "total_rows": 673,
+              "total_groups": 588,
+              "target_rows": 101,
+              "validation_rows": 102,
+              "validation_groups": 87
+            }
+          },
+          "language": "en",
+          "parent_train": {
+            "path": "output/train/english.csv",
+            "sha256": "86be4784d5ba5313aada5d50b968ecc4a4db05511ad316881bc845a9d6eb086e",
+            "rows": 5017
+          },
+          "validation_csv": {
+            "path": "output/validation/english.csv",
+            "sha256": "a71a57efc56d1a9d9c4da26509aacb2faed616446a7243086ff267a2200bc0dd",
+            "rows": 754
+          }
+        }
+      },
+      "headline_metrics": {
+        "validation_lr_default_0_5": {
+          "samples": 754,
+          "accuracy": 0.9854111405835544,
+          "macro_f1": 0.9676059913683677,
+          "spam_precision": 0.989247311827957,
+          "spam_recall": 0.9019607843137255,
+          "spam_f1": 0.9435897435897436,
+          "log_loss": 0.04312140814672455,
+          "brier": 0.011205918802601803
+        },
+        "validation_lr_tuned_binary": {
+          "threshold": 0.24,
+          "samples": 754,
+          "accuracy": 0.9907161803713528,
+          "macro_f1": 0.9800766283524904,
+          "spam_precision": 0.9702970297029703,
+          "spam_recall": 0.9607843137254902,
+          "spam_f1": 0.9655172413793104
+        },
+        "validation_lr_policy": {
+          "samples": 754,
+          "uncertain": 40,
+          "uncertain_rate": 0.05305039787798409,
+          "coverage": 0.946949602122016,
+          "auto_decided": 714,
+          "auto_errors": 2,
+          "auto_accuracy": 0.9971988795518207,
+          "auto_macro_f1": 0.9938185029349125,
+          "auto_confusion": {
+            "tn": 620,
+            "fp": 1,
+            "fn": 1,
+            "tp": 92
+          },
+          "binary_errors": 7,
+          "captured_errors": 5,
+          "error_capture_rate": 0.7142857142857143
+        },
+        "test_lr_default_0_5": {
+          "samples": 557,
+          "accuracy": 0.9856373429084381,
+          "macro_f1": 0.968098510882016,
+          "spam_precision": 0.9714285714285714,
+          "spam_recall": 0.918918918918919,
+          "spam_f1": 0.9444444444444444,
+          "normal_precision": 0.9876796714579056,
+          "normal_recall": 0.9958592132505176,
+          "normal_f1": 0.9917525773195877,
+          "log_loss": 0.0638336400412514,
+          "brier": 0.013131897223516863,
+          "confusion": {
+            "tn": 481,
+            "fp": 2,
+            "fn": 6,
+            "tp": 68
+          }
+        },
+        "test_lr_tuned_binary": {
+          "threshold": 0.24,
+          "samples": 557,
+          "accuracy": 0.9856373429084381,
+          "macro_f1": 0.968098510882016,
+          "spam_precision": 0.9714285714285714,
+          "spam_recall": 0.918918918918919,
+          "spam_f1": 0.9444444444444444
+        },
+        "test_lr_policy": {
+          "samples": 557,
+          "uncertain": 24,
+          "uncertain_rate": 0.04308797127468582,
+          "coverage": 0.9569120287253142,
+          "auto_decided": 533,
+          "auto_errors": 6,
+          "auto_accuracy": 0.9887429643527205,
+          "auto_macro_f1": 0.9756264861898665,
+          "auto_confusion": {
+            "tn": 459,
+            "fp": 2,
+            "fn": 4,
+            "tp": 68
+          },
+          "binary_errors": 8,
+          "captured_errors": 2,
+          "error_capture_rate": 0.25
+        }
+      },
+      "canonical_sources": {
+        "model": {
+          "path": "models/lr_en.json",
+          "sha256": "66b9b8f5851f8a6b24550ef97731d6bf218e4c107f1151c7bb13cbec300feda5",
+          "bytes": 393454
+        },
+        "results": {
+          "path": "output/evaluation/stage3_results.json",
+          "sha256": "507e7217f39b7439f64c578d34e7630c719b027ab2fd500bbbd7f8c3fab6f1aa"
+        },
+        "policy": {
+          "path": "models/decision_policy.json",
+          "sha256": "29e7845555179b454674bf2b137cee3610499ea69e04be61e054d9bd3c209422"
+        },
+        "report": {
+          "path": "output/evaluation/stage3_report.md",
+          "sha256": "002f9e9f9ddb427a97154158fab16990910f69ef5693f600783d91de899860a6"
+        },
+        "validation_csv": {
+          "path": "output/validation/english.csv",
+          "sha256": "a71a57efc56d1a9d9c4da26509aacb2faed616446a7243086ff267a2200bc0dd"
+        },
+        "validation_manifest": {
+          "path": "output/validation/manifest.json",
+          "sha256": "543fc510100ff8c2b893e4042c5fc0b9b5a2b4670503f455dcfe31ff9f4dde35"
+        },
+        "test_csv": {
+          "path": "output/test/english.csv",
+          "sha256": "ab5e1f518d18f32b4ca306de2c2caa94b17c2f924c46f0d90aabc903a3659da7"
+        }
+      }
+    }
+  },
+  "runtime": {
+    "python_standard_library_only": true,
+    "entrypoint": "predict.py",
+    "language_selection": "auto (Han character -> zh, otherwise en), or explicit --lang zh / --lang en",
+    "protocol_files_are_byte_identical_copies_of": "functions/normalization/normalize.py and functions/modeling/{tokenizer,tfidf_logistic,validation}.py",
+    "files": [
+      "runtime/modeling/tfidf_logistic.py",
+      "runtime/modeling/tokenizer.py",
+      "runtime/modeling/validation.py",
+      "runtime/normalization/normalize.py"
+    ]
+  },
+  "canonical_protocol": {
+    "source_results": {
+      "path": "output/evaluation/stage3_results.json",
+      "sha256": "507e7217f39b7439f64c578d34e7630c719b027ab2fd500bbbd7f8c3fab6f1aa"
+    },
+    "source_report": {
+      "path": "output/evaluation/stage3_report.md",
+      "sha256": "002f9e9f9ddb427a97154158fab16990910f69ef5693f600783d91de899860a6"
+    },
+    "source_policy": {
+      "path": "models/decision_policy.json",
+      "sha256": "29e7845555179b454674bf2b137cee3610499ea69e04be61e054d9bd3c209422"
+    },
+    "source_validation_manifest": {
+      "path": "output/validation/manifest.json",
+      "sha256": "543fc510100ff8c2b893e4042c5fc0b9b5a2b4670503f455dcfe31ff9f4dde35"
+    }
+  }
+}

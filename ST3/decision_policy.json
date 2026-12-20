@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "policy_type": "two_sided_review_band",
+  "criterion": "threshold: maximise validation Macro-F1 (ties: closest to 0.5, then smaller threshold); uncertainty band: half-width on a 0.0025 grid around the threshold, uncertain iff lower <= P(spam) <= upper, at most review_budget of validation messages may be uncertain; among eligible bands choose highest accuracy on automatically decided messages, ties prefer narrower band",
+  "recommended_classifier": {
+    "zh": "lr",
+    "en": "lr"
+  },
+  "policies": {
+    "lr:en": {
+      "threshold": 0.24,
+      "band_half_width": 0.215,
+      "lower": 0.025,
+      "upper": 0.455,
+      "review_budget": 0.1,
+      "binary_rule": "spam iff score > threshold",
+      "three_way_rule": "normal if score < lower; uncertain if lower <= score <= upper; spam if score > upper"
+    },
+    "lr:zh": {
+      "threshold": 0.57,
+      "band_half_width": 0.32,
+      "lower": 0.25,
+      "upper": 0.89,
+      "review_budget": 0.1,
+      "binary_rule": "spam iff score > threshold",
+      "three_way_rule": "normal if score < lower; uncertain if lower <= score <= upper; spam if score > upper"
+    }
+  },
+  "review_budget": 0.1,
+  "selected_on": "group-disjoint validation carved from output/train; test never used",
+  "languages": [
+    "zh",
+    "en"
+  ]
+}
